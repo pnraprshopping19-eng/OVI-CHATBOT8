@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OVI CHATBOT</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.3); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.5); }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 font-sans antialiased transition-colors duration-200">
+
+    <div class="flex h-screen w-full overflow-hidden relative">
+        
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-gray-100 dark:bg-gray-950 border-r border-gray-200 dark:border-gray-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+            <div class="p-4 flex items-center justify-between border-b border-gray-200 dark:border-gray-800">
+                <button id="new-chat-btn" class="flex items-center gap-3 w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl transition shadow-md text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    New Chat
+                </button>
+                <button id="close-sidebar-btn" class="md:hidden ml-2 p-2 hover:bg-gray-200 dark:hover:bg-gray-800 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <div id="chat-history-list" class="flex-1 overflow-y-auto p-3 space-y-1 custom-scrollbar"></div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-1">
+                <button id="open-settings-btn" class="flex items-center gap-3 w-full hover:bg-gray-200 dark:hover:bg-gray-800 px-3 py-2 rounded-lg transition text-sm font-medium">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                    API Preferences
+                </button>
+                <button id="theme-toggle-btn" class="flex items-center gap-3 w-full hover:bg-gray-200 dark:hover:bg-gray-800 px-3 py-2 rounded-lg transition text-sm font-medium">
+                    <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <span id="theme-text">Theme Engine</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-full md:ml-64 bg-white dark:bg-gray-900 transition-all duration-300 relative">
+            <header class="h-16 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md sticky top-0 z-30">
+                <div class="flex items-center gap-3">
+                    <button id="open-sidebar-btn" class="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+                    </button>
+                    <h1 class="text-xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-500 to-indigo-600 bg-clip-text text-transparent tracking-tight">OVI CHATBOT</h1>
+                    <span id="model-badge" class="text-xs bg-gray-100 dark:bg-gray-800 text-gray-500 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700 max-w-[150px] truncate hidden md:inline-block">google/gemini-2.5-flash</span>
+                </div>
+            </header>
+
+            <div id="chat-window" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 custom-scrollbar pb-44">
+                <div id="welcome-container" class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-4 pt-12">
+                    <div class="p-4 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-2xl shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.886L4.2 9l5.886 1.912L12 16.8l1.912-5.886L19.8 9l-5.886-1.912Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M21 17v4"/><path d="M19 19h4"/></svg>
+                    </div>
+                    <h2 class="text-2xl font-bold">Welcome to OVI CHATBOT</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Upload documents, photos, or toggle your webcam streaming module directly inside your execution queries.</p>
+                </div>
+            </div>
+
+            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-white dark:from-gray-900 via-white/95 dark:via-gray-900/95 to-transparent pt-4 pb-4 px-4 md:px-8">
+                <div class="max-w-3xl mx-auto space-y-2">
+                    
+                    <div id="attachment-preview-tray" class="flex flex-wrap gap-2 empty:hidden"></div>
+
+                    <form id="chat-form" class="flex flex-col bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent transition overflow-hidden shadow-md">
+                        <textarea id="user-input" rows="1" placeholder="Ask anything, upload docs, or take a picture..." class="w-full bg-transparent resize-none pt-4 pb-2 px-4 focus:outline-none max-h-36 custom-scrollbar text-sm md:text-base min-h-[44px]"></textarea>
+                        
+                        <div class="flex items-center justify-between px-3 py-2 border-t border-gray-200/50 dark:border-gray-700/50 bg-gray-50/50 dark:bg-gray-800/50">
+                            <div class="flex items-center gap-1">
+                                <button type="button" id="file-trigger-btn" title="Attach Document/Data" class="p-2 text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.51a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                </button>
+                                <button type="button" id="camera-trigger-btn" title="Open Capture Camera" class="p-2 text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                                </button>
+                                
+                                <input type="file" id="hidden-file-input" class="hidden" accept="image/*,application/pdf,text/*,.json,.js,.py,.csv">
+                            </div>
+                            
+                            <button type="submit" id="send-btn" class="p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        <div id="camera-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+            <div class="bg-gray-950 w-full max-w-md rounded-2xl overflow-hidden border border-gray-800 shadow-2xl flex flex-col">
+                <div class="p-4 border-b border-gray-800 flex justify-between items-center text-white">
+                    <h3 class="font-medium text-sm">Capture Image Frame</h3>
+                    <button id="close-camera-btn" class="p-1 hover:bg-gray-800 rounded-lg text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                </div>
+                <div class="relative bg-black flex-1 flex items-center justify-center min-h-[300px]">
+                    <video id="webcam-stream" autoplay playsinline class="w-full h-auto max-h-[400px] object-cover"></video>
+                    <canvas id="capture-canvas" class="hidden"></canvas>
+                </div>
+                <div class="p-4 bg-gray-900 flex justify-center">
+                    <button type="button" id="snap-photo-btn" class="p-4 bg-red-600 hover:bg-red-700 text-white rounded-full transition shadow-lg ring-4 ring-white/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="settings-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-950 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-800 transform scale-95 transition-transform duration-200">
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                    <h3 class="text-md font-bold">OVI Configuration</h3>
+                    <button id="close-settings-btn" class="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                </div>
+                <form id="settings-form" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1" for="api-key-input">OpenRouter API Key</label>
+                        <input type="password" id="api-key-input" placeholder="sk-or-v1-..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1" for="model-input">Multimodal Target Model</label>
+                        <input type="text" id="model-input" placeholder="google/gemini-2.5-flash" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
+                        <p class="text-[10px] text-gray-400 mt-1">Make sure your chosen model supports vision queries (e.g., Gemini 2.5 Flash/Pro, Claude 3.5 Sonnet).</p>
+                    </div>
+                    <div class="pt-2 flex justify-end gap-3">
+                        <button type="button" id="cancel-settings-btn" class="px-4 py-2 text-sm font-medium rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition">Cancel</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-sm">Save Framework Details</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // Reactive Memory Core State
+        let appState = {
+            apiKey: localStorage.getItem('or_api_key') || '',
+            modelName: localStorage.getItem('or_model_name') || 'google/gemini-2.5-flash',
+            conversations: JSON.parse(localStorage.getItem('chat_sessions_multimodal')) || [],
+            activeChatId: localStorage.getItem('active_chat_id_multimodal') || null,
+            stagedAttachments: []
+        };
+
+        // System DOM Map
+        const sidebar = document.getElementById('sidebar');
+        const openSidebarBtn = document.getElementById('open-sidebar-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+        const openSettingsBtn = document.getElementById('open-settings-btn');
+        const closeSettingsBtn = document.getElementById('close-settings-btn');
+        const cancelSettingsBtn = document.getElementById('cancel-settings-btn');
+        const settingsModal = document.getElementById('settings-modal');
+        const settingsForm = document.getElementById('settings-form');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const modelInput = document.getElementById('model-input');
+        const modelBadge = document.getElementById('model-badge');
+        const themeToggleBtn = document.getElementById('theme-toggle-btn');
+        const themeIcon = document.getElementById('theme-icon');
+        const themeText = document.getElementById('theme-text');
+        const chatWindow = document.getElementById('chat-window');
+        const welcomeContainer = document.getElementById('welcome-container');
+        const chatHistoryList = document.getElementById('chat-history-list');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const fileTriggerBtn = document.getElementById('file-trigger-btn');
+        const hiddenFileInput = document.getElementById('hidden-file-input');
+        const cameraTriggerBtn = document.getElementById('camera-trigger-btn');
+        const cameraModal = document.getElementById('camera-modal');
+        const closeCameraBtn = document.getElementById('close-camera-btn');
+        const webcamStream = document.getElementById('webcam-stream');
+        const snapPhotoBtn = document.getElementById('snap-photo-btn');
+        const captureCanvas = document.getElementById('capture-canvas');
+        const attachmentPreviewTray = document.getElementById('attachment-preview-tray');
+
+        let videoMediaStream = null;
+
+        function initApp() {
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            updateThemeUI();
+
+            apiKeyInput.value = appState.apiKey;
+            modelInput.value = appState.modelName;
+            modelBadge.textContent = appState.modelName;
+
+            renderSidebarHistory();
+
+            if (appState.activeChatId) {
+                loadChatSession(appState.activeChatId);
+            } else {
+                toggleWelcomeView(true);
+            }
+
+            userInput.addEventListener('input', updateSendButtonState);
+        }
+
+        function toggleWelcomeView(show) {
+            if (show) welcomeContainer.classList.remove('hidden');
+            else welcomeContainer.classList.add('hidden');
+        }
+
+        function updateSendButtonState() {
+            sendBtn.disabled = !userInput.value.trim() && appState.stagedAttachments.length === 0;
+        }
+
+        function syncLocalStorage() {
+            localStorage.setItem('or_api_key', appState.apiKey);
+            localStorage.setItem('or_model_name', appState.modelName);
+            localStorage.setItem('chat_sessions_multimodal', JSON.stringify(appState.conversations));
+            localStorage.setItem('active_chat_id_multimodal', appState.activeChatId);
+            modelBadge.textContent = appState.modelName;
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            updateThemeUI();
+        });
+
+        function updateThemeUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                themeIcon.innerHTML = `<path d="M12 12m-4 0a4 4 0 1 1 8 0a4 4 0 1 1 -8 0"></path><path d="M3 12h1M20 12h1M12 3v1M12 20v1M5.6 5.6l.7 .7M17.7 17.7l.7 .7M5.6 17.7l.7 -.7M17.7 5.6l.7 -.7"></path>`;
+                themeText.textContent = "Light UI";
+            } else {
+                themeIcon.innerHTML = `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`;
+                themeText.textContent = "Dark UI";
+            }
+        }
+
+        openSidebarBtn.addEventListener('click', () => sidebar.classList.remove('-translate-x-full'));
+        closeSidebarBtn.addEventListener('click', () => sidebar.classList.add('-translate-x-full'));
+
+        openSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+        const hideSettings = () => settingsModal.classList.add('hidden');
+        closeSettingsBtn.addEventListener('click', hideSettings);
+        cancelSettingsBtn.addEventListener('click', hideSettings);
+
+        settingsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            appState.apiKey = apiKeyInput.value.trim();
+            appState.modelName = modelInput.value.trim() || 'google/gemini-2.5-flash';
+            syncLocalStorage();
+            hideSettings();
+        });
+
+        fileTriggerBtn.addEventListener('click', () => hiddenFileInput.click());
+        
+        hiddenFileInput.addEventListener('change', (e) => {
+            const targetFile = e.target.files[0];
+            if (!targetFile) return;
+            processFileObject(targetFile);
+            hiddenFileInput.value = '';
+        });
+
+        function processFileObject(file) {
+            const reader = new FileReader();
+            if (file.type.startsWith('image/')) {
+                reader.onload = (event) => {
+                    stageAttachment({ type: 'image', name: file.name, dataUrl: event.target.result });
+                };
+                reader.readAsDataURL(file);
+            } else {
+                reader.onload = (event) => {
+                    stageAttachment({ type: 'document', name: file.name, dataUrl: event.target.result });
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function stageAttachment(item) {
+            appState.stagedAttachments.push(item);
+            renderAttachmentTray();
+            updateSendButtonState();
+        }
+
+        function removeStagedAttachment(index) {
+            appState.stagedAttachments.splice(index, 1);
+            renderAttachmentTray();
+            updateSendButtonState();
+        }
+
+        function renderAttachmentTray() {
+            attachmentPreviewTray.innerHTML = '';
+            appState.stagedAttachments.forEach((item, index) => {
+                const previewNode = document.createElement('div');
+                previewNode.className = "relative flex items-center gap-2 bg-gray-200 dark:bg-gray-800 pl-2 pr-8 py-1 rounded-lg text-xs max-w-[200px] border border-gray-300 dark:border-gray-700 shadow-sm";
+                
+                if (item.type === 'image') {
+                    previewNode.innerHTML = `<img src="${item.dataUrl}" class="w-6 h-6 object-cover rounded-md"> <span class="truncate">${item.name}</span>`;
+                } else {
+                    previewNode.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-blue-500 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg> <span class="truncate">${item.name}</span>`;
+                }
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = "absolute right-1 top-1/2 -translate-y-1/2 p-0.5 hover:bg-gray-300 dark:hover:bg-gray-700 rounded-md text-gray-500 hover:text-red-500";
+                removeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+                removeBtn.onclick = () => removeStagedAttachment(index);
+                
+                previewNode.appendChild(removeBtn);
+                attachmentPreviewTray.appendChild(previewNode);
+            });
+        }
+
+        cameraTriggerBtn.addEventListener('click', async () => {
+            try {
+                videoMediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                webcamStream.srcObject = videoMediaStream;
+                cameraModal.classList.remove('hidden');
+            } catch (err) {
+                alert("Could not access camera module device pipeline layers: " + err.message);
+            }
+        });
+
+        const stopCameraPipeline = () => {
+            if (videoMediaStream) {
+                videoMediaStream.getTracks().forEach(track => track.stop());
+                videoMediaStream = null;
+            }
+            cameraModal.classList.add('hidden');
+        };
+
+        closeCameraBtn.addEventListener('click', stopCameraPipeline);
+
+        snapPhotoBtn.addEventListener('click', () => {
+            captureCanvas.width = webcamStream.videoWidth;
+            captureCanvas.height = webcamStream.videoHeight;
+            const ctx = captureCanvas.getContext('2d');
+            ctx.drawImage(webcamStream, 0, 0, captureCanvas.width, captureCanvas.height);
+            
+            const dataUrl = captureCanvas.toDataURL('image/jpeg');
+            stageAttachment({ type: 'image', name: `Camera_Capture_${Date.now()}.jpg`, dataUrl: dataUrl });
+            stopCameraPipeline();
+        });
+
+        newChatBtn.addEventListener('click', () => {
+            createNewChatSession();
+            if (window.innerWidth < 768) sidebar.classList.add('-translate-x-full');
+        });
+
+        function createNewChatSession() {
+            const newId = 'chat_' + Date.now();
+            const newSession = { id: newId, title: 'Multimodal Discussion', messages: [] };
+            appState.conversations.unshift(newSession);
+            appState.activeChatId = newId;
+            syncLocalStorage();
+            renderSidebarHistory();
+            loadChatSession(newId);
+        }
+
+        function loadChatSession(id) {
+            appState.activeChatId = id;
+            localStorage.setItem('active_chat_id_multimodal', id);
+            
+            chatWindow.querySelectorAll('.message-bubble').forEach(n => n.remove());
+
+            const activeSession = appState.conversations.find(c => c.id === id);
+            if (!activeSession || activeSession.messages.length === 0) {
+                toggleWelcomeView(true);
+            } else {
+                toggleWelcomeView(false);
+                activeSession.messages.forEach(msg => appendMessageUI(msg.role, msg.content, msg.renderedAttachments));
+                scrollToBottom();
+            }
+            renderSidebarHistory();
+        }
+
+        function deleteChatSession(id, event) {
+            event.stopPropagation();
+            appState.conversations = appState.conversations.filter(c => c.id !== id);
+            if (appState.activeChatId === id) {
+                appState.activeChatId = appState.conversations.length > 0 ? appState.conversations[0].id : null;
+            }
+            syncLocalStorage();
+            renderSidebarHistory();
+            if (appState.activeChatId) loadChatSession(appState.activeChatId);
+            else { loadChatSession(null); toggleWelcomeView(true); }
+        }
+
+        function renderSidebarHistory() {
+            chatHistoryList.innerHTML = '';
+            if (appState.conversations.length === 0) {
+                chatHistoryList.innerHTML = `<div class="text-xs text-gray-400 dark:text-gray-500 text-center mt-4">Workspace is empty</div>`;
+                return;
+            }
+
+            appState.conversations.forEach(chat => {
+                const isActive = chat.id === appState.activeChatId;
+                const button = document.createElement('div');
+                button.className = `flex items-center justify-between group px-3 py-2 rounded-xl text-sm cursor-pointer transition mb-0.5 ${isActive ? 'bg-blue-50 dark:bg-gray-800 font-semibold text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300'}`;
+                button.onclick = () => loadChatSession(chat.id);
+
+                button.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate flex-1 mr-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 opacity-70"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span class="truncate">${chat.title}</span>
+                    </div>
+                    <button class="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition text-gray-400 hover:text-red-500" onclick="deleteChatSession('${chat.id}', event)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                `;
+                chatHistoryList.appendChild(button);
+            });
+        }
+
+        function appendMessageUI(role, text, visualAttachments = []) {
+            const isUser = role === 'user';
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-bubble flex gap-4 max-w-3xl mx-auto w-full border-b border-gray-100 dark:border-gray-800/40 pb-6 items-start ${isUser ? 'flex-row-reverse' : ''}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-bold shadow-sm ${isUser ? 'bg-blue-600 text-white' : 'bg-purple-600 text-white'}`;
+            avatar.textContent = isUser ? 'ME' : 'AI';
+
+            const contentContainer = document.createElement('div');
+            contentContainer.className = `flex-1 space-y-3 ${isUser ? 'text-right' : ''}`;
+
+            if (visualAttachments && visualAttachments.length > 0) {
+                const mediaGrid = document.createElement('div');
+                mediaGrid.className = `flex flex-wrap gap-2 ${isUser ? 'justify-end' : 'justify-start'}`;
+                
+                visualAttachments.forEach(att => {
+                    if (att.type === 'image') {
+                        const cellImg = document.createElement('img');
+                        cellImg.src = att.dataUrl;
+                        cellImg.className = "max-w-[180px] max-h-[140px] object-cover rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm";
+                        mediaGrid.appendChild(cellImg);
+                    } else {
+                        const cellDoc = document.createElement('div');
+                        cellDoc.className = "flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 text-xs";
+                        cellDoc.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-blue-500"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg> <span class="font-medium max-w-[120px] truncate">${att.name}</span>`;
+                        mediaGrid.appendChild(cellDoc);
+                    }
+                });
+                contentContainer.appendChild(mediaGrid);
+            }
+
+            const bodyBlock = document.createElement('div');
+            if (isUser) {
+                bodyBlock.className = "inline-block text-left bg-gray-100 dark:bg-gray-800 px-4 py-2.5 rounded-2xl max-w-full text-sm md:text-base leading-relaxed";
+                bodyBlock.textContent = text;
+            } else {
+                bodyBlock.className = "prose dark:prose-invert max-w-none text-sm md:text-base leading-relaxed space-y-2";
+                text.split('\n\n').forEach(para => {
+                    if (para.trim()) {
+                        const p = document.createElement('p');
+                        p.textContent = para;
+                        bodyBlock.appendChild(p);
+                    }
+                });
+            }
+            contentContainer.appendChild(bodyBlock);
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(contentContainer);
+            chatWindow.appendChild(wrapper);
+        }
+
+        function scrollToBottom() { chatWindow.scrollTop = chatWindow.scrollHeight; }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const textPrompt = userInput.value.trim();
+            if (!textPrompt && appState.stagedAttachments.length === 0) return;
+
+            if (!appState.activeChatId) createNewChatSession();
+
+            toggleWelcomeView(false);
+            
+            const contextAttachments = [...appState.stagedAttachments];
+            appState.stagedAttachments = [];
+            renderAttachmentTray();
+
+            appendMessageUI('user', textPrompt, contextAttachments);
+            
+            let activeSession = appState.conversations.find(c => c.id === appState.activeChatId);
+            
+            const internalMessageObj = {
+                role: 'user',
+                content: textPrompt,
+                renderedAttachments: contextAttachments
+            };
+            activeSession.messages.push(internalMessageObj);
+
+            if (activeSession.title === 'Multimodal Discussion' && textPrompt) {
+                activeSession.title = textPrompt.length > 24 ? textPrompt.substring(0, 22) + '...' : textPrompt;
+            }
+
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            updateSendButtonState();
+            scrollToBottom();
+
+            if (!appState.apiKey) {
+                appendMessageUI('assistant', "⚠️ Engine System Notice: API Key is missing. Access API Preferences configuration panel.");
+                return;
+            }
+
+            const structuralLoader = document.createElement('div');
+            structuralLoader.className = "message-bubble flex gap-4 max-w-3xl mx-auto w-full pb-6 items-start";
+            structuralLoader.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center text-xs font-bold animate-pulse">AI</div>
+                <div class="flex-1 space-y-2 py-1"><div class="h-4 bg-gray-200 dark:bg-gray-800 rounded w-3/4 animate-pulse"></div><div class="h-4 bg-gray-200 dark:bg-gray-800 rounded w-1/2 animate-pulse"></div></div>
+            `;
+            chatWindow.appendChild(structuralLoader);
+            scrollToBottom();
+
+            try {
+                let contentPayload = [];
+
+                if (textPrompt) {
+                    contentPayload.push({ type: "text", text: textPrompt });
+                }
+
+                contextAttachments.forEach(att => {
+                    if (att.type === 'image') {
+                        const base64Clean = att.dataUrl.split(',')[1];
+                        const mimeType = att.dataUrl.split(';')[0].split(':')[1];
+                        contentPayload.push({
+                            type: "image_url",
+                            image_url: { url: `data:${mimeType};base64,${base64Clean}` }
+                        });
+                    } else if (att.type === 'document') {
+                        contentPayload.push({
+                            type: "text",
+                            text: `\n[Attached Document Context File "${att.name}"]:\n${att.dataUrl}\n`
+                        });
+                    }
+                });
+
+                let requestMessages = [];
+                activeSession.messages.slice(0, -1).forEach(m => {
+                    if (m.renderedAttachments && m.renderedAttachments.length > 0) {
+                        let dynamicHistoryPayload = [{ type: "text", text: m.content }];
+                        m.renderedAttachments.forEach(att => {
+                            if (att.type === 'image') {
+                                dynamicHistoryPayload.push({ type: "image_url", image_url: { url: att.dataUrl } });
+                            } else {
+                                dynamicHistoryPayload.push({ type: "text", text: `\n[Attached File Context]:\n${att.dataUrl}` });
+                            }
+                        });
+                        requestMessages.push({ role: m.role, content: dynamicHistoryPayload });
+                    } else {
+                        requestMessages.push({ role: m.role, content: m.content });
+                    }
+                });
+
+                requestMessages.push({ role: 'user', content: contentPayload });
+
+                const apiResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${appState.apiKey}`,
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": window.location.href,
+                        // UPDATED: Backend Header Name
+                        "X-Title": "OVI CHATBOT Interface"
+                    },
+                    body: JSON.stringify({
+                        model: appState.modelName,
+                        messages: requestMessages
+                    })
+                });
+
+                structuralLoader.remove();
+
+                if (!apiResponse.ok) {
+                    const errorDetails = await apiResponse.json().catch(() => ({}));
+                    throw new Error(errorDetails?.error?.message || `API Response Code Fault Exception: ${apiResponse.status}`);
+                }
+
+                const responseData = await apiResponse.json();
+                const textReply = responseData.choices[0].message.content || 'Response processing configuration failure context loop.';
+
+                appendMessageUI('assistant', textReply);
+                activeSession.messages.push({ role: 'assistant', content: textReply });
+
+            } catch (err) {
+                if (document.body.contains(structuralLoader)) structuralLoader.remove();
+                const errMsgStr = `🚨 Pipeline Failure Context Exception: ${err.message}`;
+                appendMessageUI('assistant', errMsgStr);
+                activeSession.messages.push({ role: 'assistant', content: errMsgStr });
+            } finally {
+                syncLocalStorage();
+                renderSidebarHistory();
+                scrollToBottom();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
